@@ -1,7 +1,7 @@
 // 聊天页面功能
 class ChatApp {
     constructor() {
-        this.apiBaseUrl = 'http://localhost:8080/'; // 后端API基础URL
+        this.apiBaseUrl = 'http://localhost:8080'; // 后端API基础URL
         this.currentChatId = null;
         this.messages = [];
         this.isLoading = false;
@@ -63,6 +63,16 @@ class ChatApp {
             exportChatBtn.addEventListener('click', () => this.showExportModal());
         }
 
+        // 用户头像和设置按钮
+        const userAvatarBtn = document.getElementById('userAvatarBtn');
+        const profileBtn = document.getElementById('profileBtn');
+        if (userAvatarBtn) {
+            userAvatarBtn.addEventListener('click', () => this.openProfilePage());
+        }
+        if (profileBtn) {
+            profileBtn.addEventListener('click', () => this.openProfilePage());
+        }
+
         // 退出登录
         const logoutBtn = document.getElementById('logoutBtn');
         if (logoutBtn) {
@@ -85,11 +95,46 @@ class ChatApp {
         this.setupExportModal();
     }
 
-    loadUserInfo() {
-        const username = localStorage.getItem('username');
-        const usernameElement = document.getElementById('username');
-        if (usernameElement && username) {
-            usernameElement.textContent = username;
+    async loadUserInfo() {
+        try {
+            const token = localStorage.getItem('authToken');
+            if (!token) {
+                console.log('未找到JWT token');
+                return;
+            }
+
+            const response = await fetch('/auth/me', {
+                method: 'GET',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                }
+            });
+
+            if (response.ok) {
+                const result = await response.json();
+                if (result.success && result.data) {
+                    const usernameElement = document.getElementById('username');
+                    if (usernameElement) {
+                        usernameElement.textContent = result.data.username || '用户';
+                    }
+                }
+            } else {
+                // 如果获取用户信息失败，尝试从localStorage获取
+                const username = localStorage.getItem('username');
+                const usernameElement = document.getElementById('username');
+                if (usernameElement && username) {
+                    usernameElement.textContent = username;
+                }
+            }
+        } catch (error) {
+            console.error('加载用户信息失败:', error);
+            // 降级到localStorage
+            const username = localStorage.getItem('username');
+            const usernameElement = document.getElementById('username');
+            if (usernameElement && username) {
+                usernameElement.textContent = username;
+            }
         }
     }
 
@@ -432,6 +477,10 @@ class ChatApp {
             console.error('导出失败:', error);
             this.showMessage('导出失败，请稍后重试', 'error');
         }
+    }
+
+    openProfilePage() {
+        window.location.href = '/profile.html';
     }
 
     logout() {

@@ -1,7 +1,7 @@
 // 主要功能逻辑
 class NutritionApp {
     constructor() {
-        this.apiBaseUrl = 'http://localhost:8080/'; // Spring Boot后端API地址
+        this.apiBaseUrl = 'http://localhost:8080'; // Spring Boot后端API地址
         this.init();
     }
 
@@ -127,9 +127,9 @@ class NutritionApp {
             const response = await this.loginUser(username, password);
             
             if (response.success) {
-                // 保存token
-                localStorage.setItem('authToken', response.token);
-                localStorage.setItem('username', response.username);
+                // 保存JWT token和用户信息
+                localStorage.setItem('authToken', response.data.token);
+                localStorage.setItem('username', response.data.username);
                 
                 if (rememberMe) {
                     localStorage.setItem('rememberMe', 'true');
@@ -220,12 +220,14 @@ class NutritionApp {
 
             const data = await response.json();
             
-            if (response.ok) {
+            if (response.ok && data.success) {
                 return {
                     success: true,
-                    message: '登录成功',
-                    token: data.token,
-                    username: data.username
+                    message: data.message || '登录成功',
+                    data: {
+                        token: data.data.token,
+                        username: data.data.username
+                    }
                 };
             } else {
                 return {

@@ -43,15 +43,19 @@
             
             <div class="sidebar-footer">
                 <div class="user-info">
-                    <div class="user-avatar">
+                    <div class="user-avatar" id="userAvatarBtn" title="个人信息设置">
                         <i class="fas fa-user"></i>
                     </div>
                     <div class="user-details">
                         <span class="username" id="username">用户</span>
-                        <button class="logout-btn" id="logoutBtn">
-                            <i class="fas fa-sign-out-alt"></i>
-                            退出
-                        </button>
+                        <div class="user-actions">
+                            <button class="profile-btn" id="profileBtn" title="个人信息设置">
+                                <i class="fas fa-cog"></i>
+                            </button>
+                            <button class="logout-btn" id="logoutBtn" title="退出登录">
+                                <i class="fas fa-sign-out-alt"></i>
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>

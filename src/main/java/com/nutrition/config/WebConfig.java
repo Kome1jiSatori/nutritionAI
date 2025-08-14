@@ -16,7 +16,27 @@ public class WebConfig implements WebMvcConfigurer {
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(jwtInterceptor)
                 .addPathPatterns("/**")
-                .excludePathPatterns("/auth/**", "/static/**", "/", "/*.html", "/*.css", "/*.js");
+                .excludePathPatterns(
+                    "/auth/login", 
+                    "/auth/register", 
+                    "/auth/check-username", 
+                    "/auth/check-email",
+                    "/static/**", 
+                    "/css/**", 
+                    "/js/**", 
+                    "/", 
+                    "/index.html", 
+                    "/chat.html", 
+                    "/profile.html",
+                    "/*.css", 
+                    "/*.js",
+                    "/*.ico",
+                    "/*.png",
+                    "/*.jpg",
+                    "/*.jpeg",
+                    "/*.gif",
+                    "/*.svg"
+                );
     }
     
     @Override
