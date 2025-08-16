@@ -144,6 +144,7 @@ public class UserServiceImpl implements UserService {
         }
     }
 
+    @Override
     public String getCurrentUsername() {
         Long currentUserId = BaseContext.getCurrentId();
         if (currentUserId == null) {

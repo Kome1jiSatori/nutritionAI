@@ -1,9 +1,10 @@
 package com.nutrition.dto;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
+import com.alibaba.fastjson.annotation.JSONField;
 import lombok.Data;
 
 import java.io.Serializable;
+import java.util.Map;
 
 @Data
 public class DifyStreamResponse implements Serializable {
@@ -15,53 +16,60 @@ public class DifyStreamResponse implements Serializable {
     /**
      * agent_thought id.
      */
-    @JsonProperty("workflow_run_id")
+    @JSONField(name = "workflow_run_id")
     private String workflowRunId;
-
-    /**
+    /** 
      * 任务ID.
      */
-    @JsonProperty("task_id")
+    @JSONField(name = "task_id")
     private String taskId;
-
-    /**
-     * 消息唯一ID.
-     */
-    private String message_id;
-
-    /**
-     * LLM 返回文本块内容.
-     */
-    private String answer;
-
-    /**
-     * 创建时间戳.
-     */
-    private Long created_at;
-
-    /**
-     * 会话 ID.
-     */
-    private String conversation_id;
 
     private StreamResponseData data;
 
     @Data
     public static class StreamResponseData implements Serializable {
         private String id;
-        @JsonProperty("workflow_id")
+
+        @JSONField(name = "node_id")
+        private String nodeId;
+
+        @JSONField(name = "node_type")
+        private String nodeType;
+
+        @JSONField(name = "workflow_id")
         private String workflowId;
+
+        private String title;
+
+        private String index;
+
+        @JSONField(name = "predecessor_node_id")
+        private String predecessorNodeId;
+
+        private Map<String, Object> inputs;
+
         private String status;
-        @JsonProperty("created_at")
+
+        @JSONField(name = "created_at")
         private Long createdAt;
-        @JsonProperty("finished_at")
+
+        @JSONField(name = "finished_at")
         private Long finishedAt;
+
+        private String error;
+
         private OutputsData outputs;
+
+        @JSONField(name = "total_tokens")
+        private Long totalTokens;
+
+        @JSONField(name = "total_steps")
+        private Long totalSteps;
     }
 
     @Data
     public static class OutputsData implements Serializable {
-        private String answer;
+        private String text;
     }
 
 

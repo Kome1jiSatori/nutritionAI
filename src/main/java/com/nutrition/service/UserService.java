@@ -31,4 +31,6 @@ public interface UserService {
      * 获取当前用户信息
      */
     ApiResponse<Object> getCurrentUserInfo();
+
+    String getCurrentUsername();
 }

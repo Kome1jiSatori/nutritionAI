@@ -7,14 +7,17 @@ import com.nutrition.constants.CommonConstants;
 import com.nutrition.dto.DifyRequestBody;
 import com.nutrition.dto.DifyStreamResponse;
 import com.nutrition.entity.UserProfile;
+import com.nutrition.enums.Allergy;
+import com.nutrition.enums.SpecialPopulation;
 import com.nutrition.repository.UserProfileRepository;
 import com.nutrition.service.DifyService;
 import com.nutrition.constants.RecipeConstants;
-import io.github.imfangs.dify.client.util.JsonUtils;
 import io.micrometer.common.util.StringUtils;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Flux;
 
@@ -23,6 +26,7 @@ import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class DifyServiceImpl implements DifyService {
 
     private final DifyConfig config;
@@ -44,16 +48,19 @@ public class DifyServiceImpl implements DifyService {
         }
         UserProfile profile = userProfileOptional.get();
 
+        String allergies = String.join(",", profile.getAllergies().stream().map(Allergy::getDisplayName).toList());
+        String specialPopulations = String.join(",", profile.getSpecialPopulation().stream().map(SpecialPopulation::getDisplayName).toList());
+
         Map<String, Object> inputs = Map.of(
                 RecipeConstants.QUERY, query,
                 RecipeConstants.AGE, profile.getAge(),
-                RecipeConstants.ACTIVITY_LEVEL, profile.getActivityLevel(),
-                RecipeConstants.ALLERGIES, profile.getAllergies(),
-                RecipeConstants.GENDER, profile.getGender(),
+                RecipeConstants.ACTIVITY_LEVEL, profile.getActivityLevel().getDisplayName(),
+                RecipeConstants.ALLERGIES, allergies,
+                RecipeConstants.GENDER, profile.getGender().getDisplayName(),
                 RecipeConstants.HEIGHT, profile.getHeight(),
                 RecipeConstants.WEIGHT, profile.getWeight(),
-                RecipeConstants.CORE_DEMAND, profile.getCoreDemand(),
-                RecipeConstants.SPECIAL_POPULATION, profile.getSpecialPopulation()
+                RecipeConstants.CORE_DEMAND, profile.getCoreDemand().getDisplayName(),
+                RecipeConstants.SPECIAL_POPULATION, specialPopulations
         );
 
         body.setUser(userName);
@@ -63,14 +70,82 @@ public class DifyServiceImpl implements DifyService {
         if (StringUtils.isNotEmpty(conversationId)) {
             body.setConversationId(conversationId);
         }
+        
         String url = config.baseUrl + config.recipeEndpoint;
-
-        //2.使用webclient发送post请求
+        String requestBody = JSON.toJSONString(body);
+        
+        log.info("发送请求到Dify: URL={}, Body={}", url, requestBody);
+        
+        // 使用webclient发送post请求
         return webClient.post()
                 .uri(url)
-                .bodyValue(JSON.toJSONString(body))
+                .contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.TEXT_EVENT_STREAM)
+                .bodyValue(requestBody)
                 .retrieve()
-                .bodyToFlux(DifyStreamResponse.class);
+                .onStatus(status -> status.isError(), response -> {
+                    log.error("Dify API请求失败，状态码: {}", response.statusCode());
+                    return response.bodyToMono(String.class)
+                            .flatMap(myBody -> {
+                                log.error("错误响应体: {}", myBody);
+                                return response.createException();
+                            });
+                })
+                .bodyToFlux(String.class)
+                .filter(line -> !line.trim().isEmpty())
+                .map(this::parseStreamResponse)
+                .doOnNext(response -> {
+                    log.debug("解析后的响应: event={}, data={}",
+                            response.getEvent(), response.getData());
+                })
+                .doOnError(error -> {
+                    log.error("流式响应处理错误", error);
+                });
+    }
+
+    @Override
+    public void stopWorkflow(String userName) {
+
+    }
+
+    @Override
+    public void uploadPicture(MultipartFile file) {
+
+    }
+
+    @Override
+    public Flux<DifyStreamResponse> recognizePicture(String query, Object o, String userName) {
+        return null;
+    }
+
+    private DifyStreamResponse parseStreamResponse(String line) {
+        try {
+            // 处理SSE格式的数据
+            if (line.startsWith("data: ")) {
+                String jsonData = line.substring(6); // 移除 "data: " 前缀
+                if ("[DONE]".equals(jsonData.trim())) {
+                    // 流结束标记
+                    DifyStreamResponse endResponse = new DifyStreamResponse();
+                    endResponse.setEvent("message_end");
+                    return endResponse;
+                }
+                return JSON.parseObject(jsonData, DifyStreamResponse.class);
+            } else if (line.startsWith("event: ")) {
+                // 处理事件类型
+                String eventType = line.substring(7);
+                DifyStreamResponse eventResponse = new DifyStreamResponse();
+                eventResponse.setEvent(eventType);
+                return eventResponse;
+            } else {
+                // 尝试直接解析JSON
+                return JSON.parseObject(line, DifyStreamResponse.class);
+            }
+        } catch (Exception e) {
+            log.warn("解析流式响应失败: {}", line, e);
+            DifyStreamResponse errorResponse = new DifyStreamResponse();
+            errorResponse.setEvent("parse_error");
+            return errorResponse;
+        }
     }
 
     private boolean shouldInclude(DifyStreamResponse streamResponse) {

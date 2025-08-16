@@ -1,21 +1,84 @@
 package com.nutrition.controller;
 
+import com.nutrition.dto.DifyStreamResponse;
 import com.nutrition.service.DifyService;
+import com.nutrition.service.UserService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import reactor.core.publisher.Flux;
 
 @RestController
 @RequestMapping("/chat")
 @RequiredArgsConstructor
+@Slf4j
 public class ChatController {
 
     private final DifyService difyService;
 
-    @PostMapping("/recipe")
-    public String generateRecipe(String query) {
-        // return difyService.recipe(query);
-        return null;
+    private final UserService userService;
+
+    @GetMapping(value = "/recipe", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public Flux<DifyStreamResponse> generateRecipe(@RequestParam String query, @RequestParam(required = false) String conversationId) throws Exception {
+        String userName = userService.getCurrentUsername();
+        if (userName == null) {
+            throw new Exception("用户未登录或未提供用户名");
+        }
+        
+        log.info("开始生成食谱，用户: {}, 查询: {}, 会话ID: {}", userName, query, conversationId);
+        
+        return difyService.recipe(query, conversationId, userName)
+                .doOnNext(response -> {
+                    log.info("流式结果：event={}, data={}",
+                            response.getEvent(), response.getData());
+                    
+                    if (response.getEvent() == null) {
+                        log.info("收到空事件响应");
+                    } else if (response.getEvent().equals("workflow_finished")) {
+                        log.info("进入workflow_finished阶段");
+                        if (response.getData() != null && response.getData().getOutputs() != null) {
+                            String answer = response.getData().getOutputs().getText();
+                            log.info("完整答案: {}", answer);
+                        }
+                    }
+                })
+                .doOnError(error -> {
+                    log.error("流式响应处理错误", error);
+                })
+                .doOnComplete(() -> {
+                    log.info("流式响应完成");
+                });
     }
+
+    @PostMapping("/stop")
+    public ResponseEntity stop(){
+        String userName = userService.getCurrentUsername();
+        difyService.stopWorkflow(userName);
+        return ResponseEntity.ok("停止生成食谱请求已接收，用户: " + userName);
+    }
+
+    @PostMapping("upload")
+    public ResponseEntity upload(@RequestParam("file") MultipartFile file) throws Exception {
+        if (file.isEmpty()) {
+            return ResponseEntity.badRequest().body("文件不能为空");
+        }
+        difyService.uploadPicture(file);
+        return ResponseEntity.ok("文件上传成功: " + file.getOriginalFilename());
+    }
+
+    @GetMapping("/picture")
+    public Flux<DifyStreamResponse> recoginizePicture(@RequestParam String query) throws Exception {
+        String userName = userService.getCurrentUsername();
+        if (userName == null) {
+            throw new Exception("用户未登录或未提供用户名");
+        }
+
+        log.info("开始识别图片，用户: {}, 查询: {}", userName, query);
+
+        return difyService.recognizePicture(query, null, userName);
+    }
+
 }

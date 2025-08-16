@@ -1,6 +1,6 @@
 package com.nutrition.dto;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
+import com.alibaba.fastjson.annotation.JSONField;
 import lombok.Data;
 
 import java.util.Map;
@@ -9,11 +9,11 @@ import java.util.Map;
 public class DifyRequestBody {
     private Map<String, Object> inputs;
 
-    @JsonProperty("response_mode")
+    @JSONField(name = "response_mode")
     private String responseMode;
 
     private String user;
 
-    @JsonProperty("conversation_id")
+    @JSONField(name = "conversation_id")
     private String conversationId;
 }
