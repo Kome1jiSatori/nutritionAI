@@ -8,6 +8,48 @@
     <link rel="stylesheet" href="css/chat.css">
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @keyframes typingDot {
+            0%, 80%, 100% {
+                transform: scale(0.8);
+                opacity: 0.5;
+            }
+            40% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+        
+        .think-content {
+            background: #f8f9fa;
+            border-left: 4px solid #6c757d;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 4px;
+            font-style: italic;
+            color: #6c757d;
+            font-size: 0.9rem;
+            position: relative;
+        }
+        
+        .think-content::before {
+            content: "💭 深度思考：";
+            font-weight: 500;
+            margin-right: 8px;
+        }
+        
+        /* 思考中状态的样式 */
+        .think-content.thinking {
+            border-left-color: #fbbf24;
+            background: #fef3c7;
+            color: #92400e;
+        }
+        
+        .think-content.thinking::before {
+            content: "💭 深度思考中...";
+            color: #92400e;
+        }
+    </style>
 </head>
 <body>
     <!-- 背景动画 -->
@@ -82,24 +124,21 @@
             <!-- 聊天消息区域 -->
             <div class="chat-messages" id="chatMessages">
                 <!-- 欢迎消息 -->
-                <div class="message assistant-message">
-                    <div class="message-avatar">
-                        <i class="fas fa-robot"></i>
-                    </div>
-                    <div class="message-content">
-                        <div class="message-text">
-                            <p>👋 您好！我是您的AI营养助手，很高兴为您服务！</p>
+                <div style="width: 100%; margin-bottom: 20px; display: flex; gap: 16px; justify-content: flex-start;">
+                    <div style="max-width: 75%; width: 75%; margin-left: 20px;">
+                        <div style="color: #1e293b; padding: 8px 0; line-height: 1.6; font-size: 1.1rem;">
+                            <p>👋 您好！我是您的AI菜谱助手，很高兴为您服务！</p>
                             <p>我可以帮助您：</p>
                             <ul>
-                                <li>制定个性化的膳食计划</li>
-                                <li>分析食物的营养成分</li>
-                                <li>提供健康饮食建议</li>
-                                <li>解答营养相关问题</li>
-                                <li>追踪您的健康目标</li>
+                                <li>生成个性化的菜谱</li>
+                                <li>根据食材推荐菜品</li>
+                                <li>制定营养均衡的膳食计划</li>
+                                <li>提供烹饪技巧和建议</li>
+                                <li>解答烹饪相关问题</li>
                             </ul>
-                            <p>请告诉我您需要什么帮助？</p>
+                            <p>请告诉我您想要什么菜谱？</p>
                         </div>
-                        <div class="message-time">刚刚</div>
+                        <div style="text-align: left; margin-top: 8px; font-size: 0.8rem; color: #64748b;">刚刚</div>
                     </div>
                 </div>
             </div>
@@ -119,16 +158,17 @@
                                 <i class="fas fa-paperclip"></i>
                             </button>
                             <button class="send-btn" id="sendBtn" disabled>
-                                <i class="fas fa-paper-plane"></i>
+                                <i class="fas fa-paper-plane" id="sendIcon"></i>
                             </button>
                         </div>
                     </div>
                     <div class="input-footer">
                         <span class="char-count" id="charCount">0/2000</span>
                         <div class="quick-actions">
-                            <button class="quick-btn" data-prompt="帮我制定一周的减肥餐计划">减肥餐计划</button>
-                            <button class="quick-btn" data-prompt="分析一下我今天的饮食是否营养均衡">营养分析</button>
-                            <button class="quick-btn" data-prompt="推荐一些适合健身的蛋白质食物">健身营养</button>
+                            <button class="quick-btn" data-prompt="膳食指南" data-type="guide">膳食指南</button>
+                            <button class="quick-btn" data-prompt="制作指南" data-type="guide">制作指南</button>
+                            <button class="quick-btn" data-prompt="用餐推荐" data-type="guide">用餐推荐</button>
+                            <button class="quick-btn" data-type="upload">食物识别</button>
                         </div>
                     </div>
                 </div>

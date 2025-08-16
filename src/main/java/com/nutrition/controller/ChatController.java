@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import reactor.core.publisher.Flux;
 
+import static com.nutrition.common.BaseContext.taskIdThreadLocal;
+
 @RestController
 @RequestMapping("/chat")
 @RequiredArgsConstructor
@@ -44,6 +46,9 @@ public class ChatController {
                             log.info("完整答案: {}", answer);
                         }
                     }
+                    else if (response.getEvent().equals("text_chunk")) {
+                        taskIdThreadLocal.set(response.getTaskId());
+                    }
                 })
                 .doOnError(error -> {
                     log.error("流式响应处理错误", error);
@@ -56,7 +61,8 @@ public class ChatController {
     @PostMapping("/stop")
     public ResponseEntity stop(){
         String userName = userService.getCurrentUsername();
-        difyService.stopWorkflow(userName);
+        String taskId = taskIdThreadLocal.get();
+        difyService.stopWorkflow(userName, taskId);
         return ResponseEntity.ok("停止生成食谱请求已接收，用户: " + userName);
     }
 

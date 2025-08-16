@@ -16,7 +16,7 @@ public class WebClientAutoConfiguration {
     @Bean
     public WebClient webClient() {
         return builder
-                .defaultHeader("Authorization", "Bearer " + difyConfig.apiKey)
+                .baseUrl(difyConfig.baseUrl + difyConfig.endpoint)
                 .defaultHeader("Content-Type", "application/json")
                 .defaultHeader("Accept", "text/event-stream")
                 .codecs(this::configureCodecs)

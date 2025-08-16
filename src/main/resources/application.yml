@@ -42,7 +42,7 @@ logging:
 
 
 dify:
-    api-key: app-Alk4yb0JunFiS1nfB5j9BfO8
+    recipe-api-key: app-Alk4yb0JunFiS1nfB5j9BfO8
+    test-api-key: app-XtxgjXoNOnytXLaLiU3qEzaC
     base-url: http://117.72.171.202/v1/
-    recipe-endpoint: workflows/ecd21ee3-30df-4a56-85ea-b572699ad04d/run
-    picture-endpoint: workflows/38c8fcf3-b2f0-4e22-a535-b5e522d3645c/run
+    endpoint: workflows/run

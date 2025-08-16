@@ -8,11 +8,12 @@ import org.springframework.context.annotation.Configuration;
 @ConfigurationProperties(prefix = "dify")
 @Data
 public class DifyConfig {
-    public String apiKey;
+    public String recipeApiKey;
+
+    public String testApiKey;
 
     public String baseUrl;
 
-    public String recipeEndpoint;
+    public String endpoint;
 
-    public String pictureEndpoint;
 }

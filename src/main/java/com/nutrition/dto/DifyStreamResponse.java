@@ -30,6 +30,8 @@ public class DifyStreamResponse implements Serializable {
     public static class StreamResponseData implements Serializable {
         private String id;
 
+        private String text;
+
         @JSONField(name = "node_id")
         private String nodeId;
 

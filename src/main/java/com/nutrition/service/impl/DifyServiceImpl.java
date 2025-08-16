@@ -20,7 +20,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.util.Map;
 import java.util.Optional;
 
@@ -70,15 +75,12 @@ public class DifyServiceImpl implements DifyService {
         if (StringUtils.isNotEmpty(conversationId)) {
             body.setConversationId(conversationId);
         }
-        
-        String url = config.baseUrl + config.recipeEndpoint;
+
         String requestBody = JSON.toJSONString(body);
-        
-        log.info("发送请求到Dify: URL={}, Body={}", url, requestBody);
         
         // 使用webclient发送post请求
         return webClient.post()
-                .uri(url)
+                .header("Authorization", "Bearer " + config.getTestApiKey())
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.TEXT_EVENT_STREAM)
                 .bodyValue(requestBody)
@@ -94,6 +96,7 @@ public class DifyServiceImpl implements DifyService {
                 .bodyToFlux(String.class)
                 .filter(line -> !line.trim().isEmpty())
                 .map(this::parseStreamResponse)
+                .filter(this::shouldInclude)
                 .doOnNext(response -> {
                     log.debug("解析后的响应: event={}, data={}",
                             response.getEvent(), response.getData());
@@ -104,8 +107,23 @@ public class DifyServiceImpl implements DifyService {
     }
 
     @Override
-    public void stopWorkflow(String userName) {
-
+    public void stopWorkflow(String userName, String taskId) {
+        try{
+            String stopEndpoint = config.baseUrl + "workflows/" + taskId + "/stop";
+            HttpClient client = HttpClient.newHttpClient();
+            String json = "{ \"User\": \"" + userName + "\" }";
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(stopEndpoint))
+                    .header("Content-Type", "application/json")
+                    .header("Authorization", "Bearer " + config.getRecipeApiKey())
+                    .POST(HttpRequest.BodyPublishers.ofString(json))
+                    .build();
+            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            System.out.println(response.body());
+        }catch (Exception e) {
+            log.error("停止工作流失败: {}", e.getMessage());
+            throw new RuntimeException("停止工作流失败", e);
+        }
     }
 
     @Override
@@ -129,16 +147,21 @@ public class DifyServiceImpl implements DifyService {
                     endResponse.setEvent("message_end");
                     return endResponse;
                 }
-                return JSON.parseObject(jsonData, DifyStreamResponse.class);
+                DifyStreamResponse response = JSON.parseObject(jsonData, DifyStreamResponse.class);
+                log.debug("解析到事件: {}", response.getEvent());
+                return response;
             } else if (line.startsWith("event: ")) {
                 // 处理事件类型
                 String eventType = line.substring(7);
                 DifyStreamResponse eventResponse = new DifyStreamResponse();
                 eventResponse.setEvent(eventType);
+                log.debug("解析到事件: {}", eventType);
                 return eventResponse;
             } else {
                 // 尝试直接解析JSON
-                return JSON.parseObject(line, DifyStreamResponse.class);
+                DifyStreamResponse response = JSON.parseObject(line, DifyStreamResponse.class);
+                log.debug("直接解析到事件: {}", response.getEvent());
+                return response;
             }
         } catch (Exception e) {
             log.warn("解析流式响应失败: {}", line, e);
@@ -149,11 +172,12 @@ public class DifyServiceImpl implements DifyService {
     }
 
     private boolean shouldInclude(DifyStreamResponse streamResponse) {
-        // 示例：只要message节点的数据和message_end节点的数据
-        if (streamResponse.getEvent().equals("message")
-                || streamResponse.getEvent().equals("message_end")) {
-            return true;
-        }
-        return false;
+        // 包含workflow_started、workflow_finished、message和message_end事件
+        String event = streamResponse.getEvent();
+        return event.equals("workflow_started") 
+                || event.equals("workflow_finished")
+                || event.equals("message")
+                || event.equals("message_end")
+                || event.equals("text_chunk");
     }
 }

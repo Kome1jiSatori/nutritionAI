@@ -7,7 +7,7 @@ import reactor.core.publisher.Flux;
 public interface DifyService {
     Flux<DifyStreamResponse> recipe(String query, String conversationId, String userName);
 
-    void stopWorkflow(String userName);
+    void stopWorkflow(String userName, String taskId);
 
     void uploadPicture(MultipartFile file);
 
