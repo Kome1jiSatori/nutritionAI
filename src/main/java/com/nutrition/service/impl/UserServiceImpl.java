@@ -143,4 +143,17 @@ public class UserServiceImpl implements UserService {
             return ApiResponse.error("获取用户信息失败：" + e.getMessage());
         }
     }
+
+    public String getCurrentUsername() {
+        Long currentUserId = BaseContext.getCurrentId();
+        if (currentUserId == null) {
+            return null;
+        }
+        Optional<User> userOpt = userRepository.findById(currentUserId);
+        if (userOpt.isEmpty()) {
+            return null;
+        }
+        User user = userOpt.get();
+        return user.getUsername();
+    }
 }

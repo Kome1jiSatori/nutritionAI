@@ -7,12 +7,6 @@ spring:
   application:
     name: nutrition-backend
   
-  # 静态资源配置
-  web:
-    resources:
-      static-locations: classpath:/static/
-      add-mappings: true
-  
   datasource:
     url: jdbc:mysql://localhost:3306/nutrition_db?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
     username: root
@@ -44,3 +38,10 @@ logging:
     org.springframework.web: DEBUG
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+
+
+dify:
+    api-key: app-Alk4yb0JunFiS1nfB5j9BfO8
+    base-url: http://117.72.171.202/v1/
+    recipe-endpoint: workflows/ecd21ee3-30df-4a56-85ea-b572699ad04d/run
+    picture-endpoint: workflows/38c8fcf3-b2f0-4e22-a535-b5e522d3645c/run
