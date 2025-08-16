@@ -9,7 +9,5 @@ public interface DifyService {
 
     void stopWorkflow(String userName, String taskId);
 
-    void uploadPicture(MultipartFile file);
-
-    Flux<DifyStreamResponse> recognizePicture(String query, Object o, String userName);
+    Flux<DifyStreamResponse> uploadPicture(MultipartFile file, String userName);
 }

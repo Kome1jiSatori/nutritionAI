@@ -8,6 +8,10 @@
     <link rel="stylesheet" href="css/chat.css">
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <!-- Markdown渲染库 -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/highlight.js@11.8.0/lib/highlight.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.8.0/styles/github.min.css">
     <style>
         @keyframes typingDot {
             0%, 80%, 100% {
@@ -48,6 +52,117 @@
         .think-content.thinking::before {
             content: "💭 深度思考中...";
             color: #92400e;
+        }
+        
+        /* Markdown样式 */
+        .markdown-content {
+            line-height: 1.6;
+            color: #333;
+        }
+        
+        .markdown-content h1,
+        .markdown-content h2,
+        .markdown-content h3,
+        .markdown-content h4,
+        .markdown-content h5,
+        .markdown-content h6 {
+            margin: 16px 0 8px 0;
+            font-weight: 600;
+            color: #1a1a1a;
+        }
+        
+        .markdown-content h1 { font-size: 1.5em; }
+        .markdown-content h2 { font-size: 1.3em; }
+        .markdown-content h3 { font-size: 1.2em; }
+        .markdown-content h4 { font-size: 1.1em; }
+        .markdown-content h5 { font-size: 1em; }
+        .markdown-content h6 { font-size: 0.9em; }
+        
+        .markdown-content p {
+            margin: 8px 0;
+        }
+        
+        .markdown-content ul,
+        .markdown-content ol {
+            margin: 8px 0;
+            padding-left: 24px;
+        }
+        
+        .markdown-content li {
+            margin: 4px 0;
+        }
+        
+        .markdown-content blockquote {
+            border-left: 4px solid #e1e5e9;
+            margin: 12px 0;
+            padding: 8px 16px;
+            background: #f8f9fa;
+            color: #6a737d;
+            font-style: italic;
+        }
+        
+        .markdown-content code {
+            background: #f1f3f4;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            color: #d73a49;
+        }
+        
+        .markdown-content pre {
+            background: #f6f8fa;
+            border: 1px solid #e1e4e8;
+            border-radius: 6px;
+            padding: 16px;
+            overflow-x: auto;
+            margin: 12px 0;
+        }
+        
+        .markdown-content pre code {
+            background: none;
+            padding: 0;
+            color: #24292e;
+        }
+        
+        .markdown-content table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 12px 0;
+        }
+        
+        .markdown-content th,
+        .markdown-content td {
+            border: 1px solid #d0d7de;
+            padding: 8px 12px;
+            text-align: left;
+        }
+        
+        .markdown-content th {
+            background: #f6f8fa;
+            font-weight: 600;
+        }
+        
+        .markdown-content a {
+            color: #0969da;
+            text-decoration: none;
+        }
+        
+        .markdown-content a:hover {
+            text-decoration: underline;
+        }
+        
+        .markdown-content hr {
+            border: none;
+            border-top: 1px solid #d0d7de;
+            margin: 16px 0;
+        }
+        
+        .markdown-content img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 6px;
+            margin: 8px 0;
         }
     </style>
 </head>
@@ -127,16 +242,16 @@
                 <div style="width: 100%; margin-bottom: 20px; display: flex; gap: 16px; justify-content: flex-start;">
                     <div style="max-width: 75%; width: 75%; margin-left: 20px;">
                         <div style="color: #1e293b; padding: 8px 0; line-height: 1.6; font-size: 1.1rem;">
-                            <p>👋 您好！我是您的AI菜谱助手，很高兴为您服务！</p>
+                            <p>👋 您好！我是您的AI营养助手，很高兴为您服务！</p>
                             <p>我可以帮助您：</p>
                             <ul>
-                                <li>生成个性化的菜谱</li>
-                                <li>根据食材推荐菜品</li>
-                                <li>制定营养均衡的膳食计划</li>
-                                <li>提供烹饪技巧和建议</li>
-                                <li>解答烹饪相关问题</li>
+                                <li>制定个性化的膳食指南</li>
+                                <li>根据食材推荐营养搭配</li>
+                                <li>制定科学均衡的营养计划</li>
+                                <li>提供营养知识和健康建议</li>
+                                <li>解答营养健康相关问题</li>
                             </ul>
-                            <p>请告诉我您想要什么菜谱？</p>
+                            <p>请告诉我您的营养需求或健康目标？</p>
                         </div>
                         <div style="text-align: left; margin-top: 8px; font-size: 0.8rem; color: #64748b;">刚刚</div>
                     </div>

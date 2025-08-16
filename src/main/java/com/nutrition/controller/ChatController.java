@@ -66,25 +66,40 @@ public class ChatController {
         return ResponseEntity.ok("停止生成食谱请求已接收，用户: " + userName);
     }
 
-    @PostMapping("upload")
-    public ResponseEntity upload(@RequestParam("file") MultipartFile file) throws Exception {
-        if (file.isEmpty()) {
-            return ResponseEntity.badRequest().body("文件不能为空");
-        }
-        difyService.uploadPicture(file);
-        return ResponseEntity.ok("文件上传成功: " + file.getOriginalFilename());
-    }
-
-    @GetMapping("/picture")
-    public Flux<DifyStreamResponse> recoginizePicture(@RequestParam String query) throws Exception {
+    @PostMapping("/upload")
+    public Flux<DifyStreamResponse> upload(@RequestParam("image") MultipartFile file) throws Exception {
         String userName = userService.getCurrentUsername();
         if (userName == null) {
             throw new Exception("用户未登录或未提供用户名");
         }
-
-        log.info("开始识别图片，用户: {}, 查询: {}", userName, query);
-
-        return difyService.recognizePicture(query, null, userName);
+        
+        log.info("开始图片识别，用户: {}, 文件名: {}", userName, file.getOriginalFilename());
+        
+        return difyService.uploadPicture(file, userName)
+                .doOnNext(response -> {
+                    log.info("图片识别流式结果：event={}, data={}",
+                            response.getEvent(), response.getData());
+                    
+                    if (response.getEvent() == null) {
+                        log.info("收到空事件响应");
+                    } else if (response.getEvent().equals("workflow_finished")) {
+                        log.info("进入workflow_finished阶段");
+                        if (response.getData() != null && response.getData().getOutputs() != null) {
+                            String answer = response.getData().getOutputs().getText();
+                            log.info("完整答案: {}", answer);
+                        }
+                    }
+                    else if (response.getEvent().equals("text_chunk")) {
+                        taskIdThreadLocal.set(response.getTaskId());
+                    }
+                })
+                .doOnError(error -> {
+                    log.error("图片识别流式响应处理错误", error);
+                })
+                .doOnComplete(() -> {
+                    log.info("图片识别流式响应完成");
+                });
     }
+
 
 }

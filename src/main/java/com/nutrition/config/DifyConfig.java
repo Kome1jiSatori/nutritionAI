@@ -16,4 +16,6 @@ public class DifyConfig {
 
     public String endpoint;
 
+    public String pictureApiKey;
+
 }

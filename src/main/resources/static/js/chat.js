@@ -8,8 +8,69 @@ class ChatApp {
          this.isGenerating = false; // 新增：标记是否正在生成
          this.currentReader = null; // 新增：保存当前的流式读取器
          this.isImageRecognitionMode = false; // 新增：标记是否为图片识别模式
+         this.initMarkdownRenderer(); // 新增：初始化Markdown渲染器
          this.init();
      }
+
+    initMarkdownRenderer() {
+        console.log('初始化Markdown渲染器');
+        // 配置Markdown渲染器
+        if (typeof marked !== 'undefined') {
+            console.log('marked库可用，配置渲染器');
+            
+            // 检查marked版本和默认配置
+            console.log('marked版本:', marked.version);
+            console.log('marked默认配置:', marked.defaults);
+            
+            // 强制重新配置marked，确保表格支持
+            try {
+                // 先重置配置
+                marked.use({});
+                
+                // 重新设置配置
+                marked.setOptions({
+                    highlight: function(code, lang) {
+                        if (typeof hljs !== 'undefined' && lang && hljs.getLanguage(lang)) {
+                            try {
+                                return hljs.highlight(code, { language: lang }).value;
+                            } catch (err) {
+                                console.warn('代码高亮失败:', err);
+                            }
+                        }
+                        if (typeof hljs !== 'undefined') {
+                            return hljs.highlightAuto(code).value;
+                        }
+                        return code;
+                    },
+                    breaks: true, // 支持换行
+                    gfm: true, // GitHub风格Markdown
+                    sanitize: false, // 允许HTML标签
+                    smartLists: true,
+                    smartypants: true,
+                    tables: true, // 启用表格支持
+                    headerIds: false, // 禁用标题ID
+                    mangle: false // 禁用名称混淆
+                });
+                
+                // 验证配置是否生效
+                console.log('配置后的marked设置:', marked.defaults);
+                console.log('表格支持状态:', marked.defaults.tables);
+                console.log('GFM支持状态:', marked.defaults.gfm);
+                
+                // 测试表格渲染
+                const testTable = "| 列1 | 列2 |\n|-----|-----|\n| 数据1 | 数据2 |";
+                const testResult = marked.parse(testTable);
+                console.log('表格测试结果:', testResult);
+                console.log('是否包含table标签:', testResult.includes('<table'));
+                
+                console.log('Markdown渲染器配置完成');
+            } catch (error) {
+                console.error('配置marked时出错:', error);
+            }
+        } else {
+            console.warn('marked库不可用，将使用备用格式化');
+        }
+    }
 
     init() {
         console.log('初始化ChatApp');
@@ -245,25 +306,58 @@ class ChatApp {
     addWelcomeMessage() {
         console.log('添加欢迎消息');
         
-        const welcomeMessage = `
-            <div style="width: 100%; margin-bottom: 20px; display: flex; gap: 16px; justify-content: flex-start;">
-                <div style="max-width: 100%; width: 100%; margin-left: 20px;">
-                    <div style="color: #1e293b; padding: 8px 0; line-height: 1.6; font-size: 1.1rem;">
-                        <p>👋 您好！我是您的AI菜谱助手，很高兴为您服务！</p>
-                        <p>我可以帮助您：</p>
-                        <ul>
-                            <li>生成个性化的菜谱</li>
-                            <li>根据食材推荐菜品</li>
-                            <li>制定营养均衡的膳食计划</li>
-                            <li>提供烹饪技巧和建议</li>
-                            <li>解答烹饪相关问题</li>
-                        </ul>
-                        <p>请告诉我您想要什么菜谱？</p>
-                    </div>
-                    <div style="text-align: left; margin-top: 8px; font-size: 0.8rem; color: #64748b;">刚刚</div>
-                </div>
-            </div>
-        `;
+                 const welcomeMessage = `
+             <div style="width: 100%; margin-bottom: 20px; display: flex; gap: 16px; justify-content: flex-start;">
+                 <div style="max-width: 100%; width: 100%; margin-left: 20px;">
+                     <div style="color: #1e293b; padding: 8px 0; line-height: 1.6; font-size: 1.1rem;" class="markdown-content">
+                         <p>👋 您好！我是您的AI营养助手，很高兴为您服务！</p>
+                         <p>我可以帮助您：</p>
+                         <ul>
+                             <li>制定个性化的膳食指南</li>
+                             <li>根据食材推荐营养搭配</li>
+                             <li>制定科学均衡的营养计划</li>
+                             <li>提供营养知识和健康建议</li>
+                             <li>解答营养健康相关问题</li>
+                         </ul>
+                         
+                         <h3>示例营养分析表格：</h3>
+                         <table>
+                             <thead>
+                                 <tr>
+                                     <th>分析项目</th>
+                                     <th>评估结果</th>
+                                 </tr>
+                             </thead>
+                             <tbody>
+                                 <tr>
+                                     <td>总热量水平</td>
+                                     <td>低</td>
+                                 </tr>
+                                 <tr>
+                                     <td>碳水化合物占比</td>
+                                     <td>80%</td>
+                                 </tr>
+                                 <tr>
+                                     <td>蛋白质占比</td>
+                                     <td>10%</td>
+                                 </tr>
+                                 <tr>
+                                     <td>脂肪占比</td>
+                                     <td>1%</td>
+                                 </tr>
+                                 <tr>
+                                     <td>营养均衡性</td>
+                                     <td>一般</td>
+                                 </tr>
+                             </tbody>
+                         </table>
+                         
+                         <p>请告诉我您的营养需求或健康目标？</p>
+                     </div>
+                     <div style="text-align: left; margin-top: 8px; font-size: 0.8rem; color: #64748b;">刚刚</div>
+                 </div>
+             </div>
+         `;
         
         const chatMessages = document.getElementById('chatMessages');
         if (chatMessages) {
@@ -298,30 +392,30 @@ class ChatApp {
          this.setGeneratingState(true);
  
          try {
-             // 调用菜谱生成接口
-             await this.generateRecipe(message);
+                      // 调用营养膳食生成接口
+         await this.generateNutritionGuide(message);
          } catch (error) {
-             console.error('菜谱生成失败:', error);
-             this.addErrorMessage('菜谱生成失败，请稍后重试。');
+                      console.error('营养膳食生成失败:', error);
+         this.addErrorMessage('营养膳食生成失败，请稍后重试。');
          } finally {
              this.setGeneratingState(false);
          }
     }
 
-    async generateRecipe(query) {
-        const token = localStorage.getItem('authToken');
-        if (!token) {
-            throw new Error('用户未登录');
-        }
-
-        console.log('开始生成菜谱，查询:', query);
+         async generateNutritionGuide(query) {
+         const token = localStorage.getItem('authToken');
+         if (!token) {
+             throw new Error('用户未登录');
+         }
+ 
+         console.log('开始生成营养膳食指南，查询:', query);
 
         // 创建AI回复的消息容器
         const aiMessageDiv = this.createAIMessageContainer();
         
         try {
-            // 调用菜谱生成接口
-            const response = await fetch(`${this.apiBaseUrl}/chat/recipe?query=${encodeURIComponent(query)}`, {
+                     // 调用营养膳食生成接口
+         const response = await fetch(`${this.apiBaseUrl}/chat/nutrition?query=${encodeURIComponent(query)}`, {
                 method: 'GET',
                 headers: {
                     'Authorization': `Bearer ${token}`,
@@ -395,10 +489,10 @@ class ChatApp {
                              const parsedData = JSON.parse(data);
                              console.log('解析后的事件:', parsedData.event);
                              
-                             if (parsedData.event === 'workflow_started') {
-                                 // 工作流开始阶段
-                                 console.log('工作流开始');
-                                 this.updateAIMessage(aiMessageDiv, '正在为您生成菜谱，请稍候...');
+                                          if (parsedData.event === 'workflow_started') {
+                 // 工作流开始阶段
+                 console.log('工作流开始');
+                 this.updateAIMessage(aiMessageDiv, '正在为您生成营养膳食指南，请稍候...');
                              } else if (parsedData.event === 'text_chunk') {
                                  // 流式文本块，需要追加显示
                                  console.log('收到文本块:', parsedData.data?.text);
@@ -431,8 +525,8 @@ class ChatApp {
                 }
             }
                  } catch (error) {
-             console.error('菜谱生成请求失败:', error);
-             this.updateAIMessage(aiMessageDiv, '抱歉，菜谱生成失败，请稍后重试。');
+             console.error('营养膳食生成请求失败:', error);
+             this.updateAIMessage(aiMessageDiv, '抱歉，营养膳食生成失败，请稍后重试。');
              // 清理状态
              this.currentReader = null;
              throw error;
@@ -457,7 +551,7 @@ class ChatApp {
         
         messageDiv.innerHTML = `
             <div style="max-width: 75%; width: 75%; margin-left: 20px; margin-right: 20px;">
-                <div style="color: #1e293b; padding: 8px 0; line-height: 1.6; font-size: 1.1rem;">
+                <div style="color: #1e293b; padding: 8px 0; line-height: 1.6; font-size: 1.1rem;" class="markdown-content">
                     <div style="display: flex; gap: 4px; align-items: center;">
                         <span style="width: 8px; height: 8px; background: #3b82f6; border-radius: 50%; animation: typingDot 1.4s infinite ease-in-out;"></span>
                         <span style="width: 8px; height: 8px; background: #3b82f6; border-radius: 50%; animation: typingDot 1.4s infinite ease-in-out; animation-delay: -0.16s;"></span>
@@ -489,7 +583,7 @@ class ChatApp {
              console.log('AI消息已更新到DOM');
              
              // 如果是最终答案，保存到消息历史
-             if (content && content !== '正在为您生成菜谱，请稍候...') {
+             if (content && content !== '正在为您生成营养膳食指南，请稍候...') {
                  // 检查是否已经保存过这条消息
                  const lastMessage = this.messages[this.messages.length - 1];
                  if (!lastMessage || lastMessage.content !== content) {
@@ -622,7 +716,7 @@ class ChatApp {
             messageDiv.style.justifyContent = 'flex-start';
                          messageDiv.innerHTML = `
                  <div style="max-width: 75%; width: 75%; margin-left: 20px; margin-right: 20px;">
-                     <div style="color: #1e293b; padding: 8px 0; line-height: 1.6; font-size: 1.1rem;">
+                     <div style="color: #1e293b; padding: 8px 0; line-height: 1.6; font-size: 1.1rem;" class="markdown-content">
                          ${this.formatMessageContent(content)}
                      </div>
                      <div style="text-align: left; margin-top: 8px; font-size: 0.8rem; color: #64748b;">${this.formatTime(new Date())}</div>
@@ -657,7 +751,7 @@ class ChatApp {
         `;
                  errorDiv.innerHTML = `
              <div style="max-width: 75%; width: 75%; margin-left: 20px; margin-right: 20px;">
-                 <div style="color: #dc2626; padding: 8px 0; line-height: 1.6; font-size: 1.1rem;">
+                 <div style="color: #dc2626; padding: 8px 0; line-height: 1.6; font-size: 1.1rem;" class="markdown-content">
                      <p>⚠️ ${message}</p>
                  </div>
                  <div style="text-align: left; margin-top: 8px; font-size: 0.8rem; color: #64748b;">${this.formatTime(new Date())}</div>
@@ -669,49 +763,149 @@ class ChatApp {
     }
 
          formatMessageContent(content) {
-         // 处理<think>标签，将其渲染为特殊样式
-         let formattedContent = content
-             .replace(/<think>([\s\S]*?)<\/think>/g, '<div class="think-content">$1</div>')
-             .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-             .replace(/\*(.*?)\*/g, '<em>$1</em>')
-             .replace(/\n/g, '<br>');
+         console.log('开始格式化消息内容:', content);
          
+         // 检查是否包含表格
+         if (content.includes('|')) {
+             console.log('检测到表格内容:', content);
+         }
+         
+         // 首先处理<think>标签，将其替换为占位符
+         let thinkBlocks = [];
+         let thinkIndex = 0;
+         
+         // 提取<think>标签内容并保存
+         content = content.replace(/<think>([\s\S]*?)<\/think>/g, (match, thinkContent) => {
+             thinkBlocks.push(thinkContent);
+             return `__THINK_BLOCK_${thinkIndex++}__`;
+         });
+         
+         // 使用Markdown渲染器处理内容
+         let formattedContent;
+         if (typeof marked !== 'undefined') {
+             try {
+                 console.log('使用marked库解析Markdown');
+                 console.log('marked配置:', marked.defaults);
+                 
+                                   // 强制确保表格支持已启用
+                  console.log('检查表格支持状态...');
+                  if (!marked.defaults.tables) {
+                      console.warn('表格支持未启用，重新配置marked');
+                      marked.setOptions({
+                          gfm: true,
+                          tables: true,
+                          breaks: true,
+                          sanitize: false
+                      });
+                  }
+                  
+                  // 如果还是不行，尝试使用marked.use强制启用
+                  if (!marked.defaults.tables) {
+                      console.warn('尝试使用marked.use强制启用表格支持');
+                      try {
+                          marked.use({ gfm: true, tables: true });
+                      } catch (e) {
+                          console.warn('marked.use失败:', e);
+                      }
+                  }
+                 
+                 formattedContent = marked.parse(content);
+                 console.log('Markdown解析结果:', formattedContent);
+                 
+                 // 检查是否生成了表格HTML
+                 if (formattedContent.includes('<table')) {
+                     console.log('成功生成表格HTML');
+                 } else {
+                     console.warn('未生成表格HTML，可能表格解析失败');
+                 }
+             } catch (error) {
+                 console.warn('Markdown解析失败，使用备用格式化:', error);
+                 formattedContent = this.fallbackFormatting(content);
+             }
+         } else {
+             console.log('marked库不可用，使用备用格式化');
+             formattedContent = this.fallbackFormatting(content);
+         }
+         
+         // 恢复<think>标签内容
+         thinkBlocks.forEach((thinkContent, index) => {
+             formattedContent = formattedContent.replace(
+                 `__THINK_BLOCK_${index}__`,
+                 `<div class="think-content">${this.formatThinkContent(thinkContent)}</div>`
+             );
+         });
+         
+         // 添加markdown-content类
+         if (formattedContent && !formattedContent.includes('class="markdown-content"')) {
+             formattedContent = `<div class="markdown-content">${formattedContent}</div>`;
+         }
+         
+         console.log('最终格式化结果:', formattedContent);
          return formattedContent;
      }
      
-     streamRenderContent(content) {
-         // 智能流式渲染：在流式输出过程中就能渲染<think>标签
-         let renderedContent = content;
-         
-         // 处理完整的<think>标签（开始和结束标签都存在）
-         renderedContent = renderedContent.replace(/<think>([\s\S]*?)<\/think>/g, '<div class="think-content">$1</div>');
-         
-         // 处理未完成的<think>标签（只有开始标签，没有结束标签）
-         // 这种情况在流式输出中很常见
-         const openThinkMatches = renderedContent.match(/<think>([^]*?)$/g);
-         if (openThinkMatches) {
-             openThinkMatches.forEach(match => {
-                 const thinkContent = match.replace('<think>', '');
-                 if (thinkContent) {
-                     // 为未完成的<think>标签添加CSS类，表示正在思考中
-                     const replacement = `<div class="think-content thinking">${thinkContent}</div>`;
-                     renderedContent = renderedContent.replace(match, replacement);
-                 } else {
-                     // 只有<think>标签，还没有内容
-                     const replacement = `<div class="think-content thinking"></div>`;
-                     renderedContent = renderedContent.replace(match, replacement);
-                 }
-             });
-         }
-         
-         // 处理其他格式
-         renderedContent = renderedContent
+     fallbackFormatting(content) {
+         // 备用格式化方法，当Markdown渲染器不可用时使用
+         return content
+             .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+             .replace(/\*(.*?)\*/g, '<em>$1</em>')
+             .replace(/`(.*?)`/g, '<code>$1</code>')
+             .replace(/\n/g, '<br>');
+     }
+     
+     formatThinkContent(content) {
+         // 格式化思考内容，支持基本的Markdown
+         return content
              .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
              .replace(/\*(.*?)\*/g, '<em>$1</em>')
              .replace(/\n/g, '<br>');
-         
-         return renderedContent;
      }
+     
+             streamRenderContent(content) {
+        // 智能流式渲染：在流式输出过程中就能渲染<think>标签和Markdown
+        let renderedContent = content;
+        
+        // 处理完整的<think>标签（开始和结束标签都存在）
+        renderedContent = renderedContent.replace(/<think>([\s\S]*?)<\/think>/g, (match, thinkContent) => {
+            return `<div class="think-content">${this.formatThinkContent(thinkContent)}</div>`;
+        });
+        
+        // 处理未完成的<think>标签（只有开始标签，没有结束标签）
+        // 这种情况在流式输出中很常见
+        const openThinkMatches = renderedContent.match(/<think>([^]*?)$/g);
+        if (openThinkMatches) {
+            openThinkMatches.forEach(match => {
+                const thinkContent = match.replace('<think>', '');
+                if (thinkContent) {
+                    // 为未完成的<think>标签添加CSS类，表示正在思考中
+                    const replacement = `<div class="think-content thinking">${this.formatThinkContent(thinkContent)}</div>`;
+                    renderedContent = renderedContent.replace(match, replacement);
+                } else {
+                    // 只有<think>标签，还没有内容
+                    const replacement = `<div class="think-content thinking"></div>`;
+                    renderedContent = renderedContent.replace(match, replacement);
+                }
+            });
+        }
+        
+        // 处理Markdown格式（流式渲染时使用简化版本）
+        renderedContent = this.streamMarkdownFormatting(renderedContent);
+        
+        return renderedContent;
+    }
+    
+    streamMarkdownFormatting(content) {
+        // 流式渲染时的Markdown格式化，使用简化版本避免复杂的解析
+        return content
+            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+            .replace(/\*(.*?)\*/g, '<em>$1</em>')
+            .replace(/`(.*?)`/g, '<code>$1</code>')
+            .replace(/^### (.*$)/gm, '<h3>$1</h3>')
+            .replace(/^## (.*$)/gm, '<h2>$1</h2>')
+            .replace(/^# (.*$)/gm, '<h1>$1</h1>')
+            .replace(/^> (.*$)/gm, '<blockquote>$1</blockquote>')
+            .replace(/\n/g, '<br>');
+    }
 
     adjustTextareaHeight(textarea) {
         textarea.style.height = 'auto';
@@ -862,8 +1056,8 @@ class ChatApp {
                  sendBtn.title = '识别图片';
              }
              if (messageInput) {
-                 messageInput.placeholder = '点击上传按钮选择图片进行识别，或输入文字描述...';
-                 messageInput.disabled = false;
+                 messageInput.placeholder = '点击上传按钮选择图片进行识别...';
+                 messageInput.disabled = true;
              }
              
              // 添加取消食物识别模式的按钮
@@ -932,6 +1126,13 @@ class ChatApp {
          }
      }
      
+     // 创建图片上传的FormData
+     createImageFormData(file) {
+         const formData = new FormData();
+         formData.append('image', file);
+         return formData;
+     }
+     
      // 触发文件上传
      triggerFileUpload() {
          const fileInput = document.createElement('input');
@@ -951,101 +1152,156 @@ class ChatApp {
          document.body.removeChild(fileInput);
      }
      
-     // 上传图片
+     // 上传图片并开始识别
      async uploadImage(file) {
          try {
-             const formData = new FormData();
-             formData.append('image', file);
-             
              // 显示上传状态
              this.addMessage(`正在上传图片: ${file.name}`, 'user');
              
-             // 这里可以调用后端的图片上传接口
-             const response = await fetch(`${this.apiBaseUrl}/chat/upload`, {
-                 method: 'POST',
-                 headers: {
-                     'Authorization': `Bearer ${localStorage.getItem('authToken')}`
-                 },
-                 body: formData
-             });
-             
-             // 暂时模拟上传成功
-             console.log('图片上传成功:', file.name);
+             // 直接开始图片识别（上传和识别是同一个接口）
+             await this.generateImageRecognition(file);
              
          } catch (error) {
-             console.error('图片上传失败:', error);
-             this.addErrorMessage('图片上传失败，请稍后重试');
+             console.error('图片识别失败:', error);
+             this.addErrorMessage('图片识别失败，请稍后重试');
          }
      }
      
      // 图片识别方法
      async recognizeImage() {
-         const messageInput = document.getElementById('messageInput');
-         const message = messageInput.value.trim();
+         // 在食物识别模式下，send按钮用于触发图片上传
+         console.log('开始图片识别');
          
-         if (!message) {
-             this.addErrorMessage('请输入图片描述或上传图片');
-             return;
-         }
-         
-         console.log('开始图片识别，描述:', message);
-         
-         // 添加用户消息到界面
-         this.addMessage(message, 'user');
-         
-         // 清空输入框
-         messageInput.value = '';
-         this.adjustTextareaHeight(messageInput);
-         this.updateCharCount();
-         this.updateSendButton();
-         
-         // 设置生成状态
-         this.setGeneratingState(true);
-         
-         try {
-             // 调用图片识别接口（这里需要后端实现）
-             await this.generateImageRecognition(message);
-         } catch (error) {
-             console.error('图片识别失败:', error);
-             this.addErrorMessage('图片识别失败，请稍后重试。');
-         } finally {
-             this.setGeneratingState(false);
-         }
+         // 直接触发文件上传
+         this.triggerFileUpload();
      }
      
      // 图片识别生成方法
-     async generateImageRecognition(description) {
+     async generateImageRecognition(file) {
          const token = localStorage.getItem('authToken');
          if (!token) {
              throw new Error('用户未登录');
          }
          
-         console.log('开始图片识别生成，描述:', description);
+         console.log('开始图片识别生成，文件:', file.name);
          
          // 创建AI回复的消息容器
          const aiMessageDiv = this.createAIMessageContainer();
          
          try {
-             // 调用图片识别接口（需要后端实现）
-             // const response = await fetch(`${this.apiBaseUrl}/chat/image-recognition`, {
-             //     method: 'POST',
-             //     headers: {
-             //         'Authorization': `Bearer ${token}`,
-             //         'Content-Type': 'application/json'
-             //     },
-             //     body: JSON.stringify({ description })
-             // });
+             // 设置生成状态
+             this.setGeneratingState(true);
              
-             // 暂时模拟图片识别结果
-             this.updateAIMessage(aiMessageDiv, '图片识别功能开发中，请稍后...');
+             // 调用图片识别接口（上传后直接开始识别，流式返回）
+             const response = await fetch(`${this.apiBaseUrl}/chat/upload`, {
+                 method: 'POST',
+                 headers: {
+                     'Authorization': `Bearer ${token}`,
+                     'Accept': 'text/event-stream'
+                 },
+                 body: this.createImageFormData(file)
+             });
              
-             // 退出图片识别模式
-             this.setImageRecognitionMode(false);
+             console.log('图片识别API响应状态:', response.status, response.statusText);
+             
+             if (!response.ok) {
+                 throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+             }
+             
+             // 处理流式响应
+             const reader = response.body.getReader();
+             this.currentReader = reader; // 保存读取器引用
+             const decoder = new TextDecoder();
+             let buffer = '';
+             
+             while (true) {
+                 const { done, value } = await reader.read();
+                 
+                 if (done) {
+                     console.log('图片识别流式响应结束');
+                     break;
+                 }
+                 
+                 buffer += decoder.decode(value, { stream: true });
+                 const lines = buffer.split('\n');
+                 buffer = lines.pop() || '';
+                 
+                 for (const line of lines) {
+                     console.log('收到图片识别行:', line);
+                     
+                     // 尝试多种匹配方式
+                     let data = null;
+                     if (line.startsWith('data: ')) {
+                         data = line.slice(6);
+                     } else if (line.startsWith(' data: ')) {
+                         data = line.slice(7);
+                     } else if (line.startsWith('data:')) {
+                         data = line.slice(5);
+                     } else if (line.includes('data:')) {
+                         const dataIndex = line.indexOf('data:');
+                         data = line.slice(dataIndex + 5).trim();
+                     }
+                     
+                     // 如果data为空字符串，跳过
+                     if (data === '') {
+                         continue;
+                     }
+                     
+                     if (data) {
+                         if (data === '[DONE]') {
+                             console.log('图片识别流式响应结束标记');
+                             return;
+                         }
+                         
+                         try {
+                             const parsedData = JSON.parse(data);
+                             console.log('解析后的图片识别事件:', parsedData.event);
+                             
+                             if (parsedData.event === 'workflow_started') {
+                                 // 工作流开始阶段
+                                 console.log('图片识别工作流开始');
+                                 this.updateAIMessage(aiMessageDiv, '正在识别图片，请稍候...');
+                             } else if (parsedData.event === 'text_chunk') {
+                                 // 流式文本块，需要追加显示
+                                 console.log('收到图片识别文本块:', parsedData.data?.text);
+                                 const chunkText = parsedData.data?.text || '';
+                                 if (chunkText) {
+                                     this.appendToAIMessage(aiMessageDiv, chunkText);
+                                 }
+                             } else if (parsedData.event === 'workflow_finished') {
+                                 // 工作流完成阶段，停止流式输出并保存完整消息
+                                 console.log('图片识别工作流完成，停止流式输出');
+                                 
+                                 // 保存完整的AI消息到历史记录
+                                 if (aiMessageDiv && aiMessageDiv.accumulatedText) {
+                                     this.messages.push({
+                                         type: 'assistant',
+                                         content: aiMessageDiv.accumulatedText,
+                                         timestamp: new Date()
+                                     });
+                                     console.log('完整的图片识别AI消息已保存到历史记录:', aiMessageDiv.accumulatedText);
+                                 }
+                                 
+                                 return;
+                             }
+                         } catch (e) {
+                             console.warn('解析图片识别流式数据失败:', e, '原始数据:', data);
+                         }
+                     }
+                 }
+             }
              
          } catch (error) {
              console.error('图片识别请求失败:', error);
              this.updateAIMessage(aiMessageDiv, '抱歉，图片识别失败，请稍后重试。');
              throw error;
+         } finally {
+             // 确保清理状态
+             this.currentReader = null;
+             this.setGeneratingState(false);
+             
+             // 退出图片识别模式
+             this.setImageRecognitionMode(false);
          }
      }
 

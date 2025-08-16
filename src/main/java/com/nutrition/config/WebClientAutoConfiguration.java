@@ -1,17 +1,19 @@
 package com.nutrition.config;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.codec.ClientCodecConfigurer;
 import org.springframework.web.reactive.function.client.WebClient;
 
 @Configuration
-@RequiredArgsConstructor
 public class WebClientAutoConfiguration {
-    private final WebClient.Builder builder;
 
-    private final DifyConfig difyConfig;
+    private final WebClient.Builder builder = WebClient.builder();
+
+    @Autowired
+    private DifyConfig difyConfig;
 
     @Bean
     public WebClient webClient() {
